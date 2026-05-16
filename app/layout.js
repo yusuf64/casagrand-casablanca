@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { Montserrat } from "next/font/google";
 import "./globals.css";
 import MobileActions from "@/components/MobileActions";
 import { LeadFormProvider } from "@/components/LeadFormContext";
+import UTMTracker from "@/components/UTMTracker";
 
 const montserrat = Montserrat({
   variable: "--font-montserrat",
@@ -67,6 +69,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         </noscript>
         {/* End Google Tag Manager (noscript) */}
         <LeadFormProvider>
+          <Suspense fallback={null}>
+            <UTMTracker />
+          </Suspense>
           {children}
           <MobileActions isHome={true} />
         </LeadFormProvider>

@@ -3,6 +3,11 @@
 import React, { createContext, useContext, useState } from "react";
 import { Mail, Phone, Send, User, X, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useUTMs } from "@/hooks/useUTMs";
+import {
+  buildCasablancaLeadPayload,
+  submitSalesforceLead,
+} from "@/lib/salesforceClient";
 
 const LeadFormContext = createContext(null);
 const MOBILE_PATTERN = "(?:\\+91[\\s-]?)?[6-9][0-9]{9}";
@@ -20,6 +25,7 @@ export const useLeadForm = () => {
 
 export const LeadFormFields = ({ consentId = "lead-consent", onSubmit }) => {
   const router = useRouter();
+  const utmContext = useUTMs();
   const [status, setStatus] = useState("idle");
   const [message, setMessage] = useState("");
 
@@ -30,28 +36,17 @@ export const LeadFormFields = ({ consentId = "lead-consent", onSubmit }) => {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const payload = {
-      name: String(formData.get("name") || "").trim(),
-      mobile: String(formData.get("mobile") || "").trim(),
-      email: String(formData.get("email") || "").trim(),
-      pageUrl: window.location.href,
-    };
+    const payload = buildCasablancaLeadPayload(
+      {
+        name: String(formData.get("name") || "").trim(),
+        mobile: String(formData.get("mobile") || "").trim(),
+        email: String(formData.get("email") || "").trim(),
+      },
+      utmContext,
+    );
 
     try {
-      const response = await fetch("/api/lead", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.ok) {
-        throw new Error(result.error || "Unable to submit inquiry.");
-      }
-
+      await submitSalesforceLead(payload);
       form.reset();
       setStatus("success");
       setMessage("Thank you. Our team will contact you shortly.");
